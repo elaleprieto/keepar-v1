@@ -1,0 +1,104 @@
+service: keepar-v1
+
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  region: us-east-1
+  stage: dev
+  environment:
+    DYNAMODB_TABLE: ${self:service}-${self:provider.stage}-prices
+    ML_API_URL: ${env:ML_API_URL, 'https://api.mercadolibre.com'}
+    ML_SITE_ID: MLA
+    ML_ACCESS_TOKEN: ${env:ML_ACCESS_TOKEN, ''}
+    PRODUCT_ID: ${env:PRODUCT_ID, ''}
+    PRODUCT_URL: ${env:PRODUCT_URL, ''}
+    SES_EMAIL_FROM: ${env:SES_EMAIL_FROM, 'noreply@keepar.com'}
+    SES_EMAIL_TO: ${env:SES_EMAIL_TO, ''}
+  iamRoleStatements:
+    - Effect: Allow
+      Action:
+        - dynamodb:Query
+        - dynamodb:Scan
+        - dynamodb:GetItem
+        - dynamodb:PutItem
+        - dynamodb:UpdateItem
+        - dynamodb:DeleteItem
+        - dynamodb:DescribeTable
+      Resource:
+        - "arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.DYNAMODB_TABLE}"
+        - "arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.DYNAMODB_TABLE}/index/*"
+        - "arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.DYNAMODB_TABLE}/stream/*"
+    - Effect: Allow
+      Action:
+        - ses:SendEmail
+        - ses:SendRawEmail
+      Resource: "*"
+
+functions:
+  checkPrice:
+    handler: dist/handler.checkPrice
+    events:
+      - schedule: rate(1 hour)  # Se ejecuta cada hora
+    timeout: 30
+  checkPriceFromUrl:
+    handler: dist/handler2.checkPriceFromUrl
+    events:
+      - schedule: rate(1 hour)  # Se ejecuta cada hora
+    timeout: 30
+
+resources:
+  Resources:
+    PricesTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.DYNAMODB_TABLE}
+        AttributeDefinitions:
+          - AttributeName: productId
+            AttributeType: S
+          - AttributeName: timestamp
+            AttributeType: N
+        KeySchema:
+          - AttributeName: productId
+            KeyType: HASH
+          - AttributeName: timestamp
+            KeyType: RANGE
+        BillingMode: PAY_PER_REQUEST
+        StreamSpecification:
+          StreamViewType: NEW_AND_OLD_IMAGES
+        PointInTimeRecoverySpecification:
+          PointInTimeRecoveryEnabled: true
+        Tags:
+          - Key: Service
+            Value: ${self:service}
+          - Key: Stage
+            Value: ${self:provider.stage}
+          - Key: ManagedBy
+            Value: serverless
+          - Key: Purpose
+            Value: price-monitoring
+
+plugins:
+  - serverless-dotenv-plugin
+  - serverless-offline
+  - serverless-dynamodb-local
+
+custom:
+  dynamodb:
+    start:
+      migrate: true
+      seed: false  # Cambiar a true si tienes archivos de seed en serverless/dynamodb/seeds/
+      port: 8000
+      inMemory: true
+      heapInitial: 200m
+      heapMax: 1g
+      sharedDb: true
+      noStart: false  # Cambiar a true si no quieres iniciar DynamoDB Local automáticamente
+    stages:
+      - dev
+  serverless-offline:
+    httpPort: 3000
+    lambdaPort: 3002
+    noPrependStageInUrl: true
+

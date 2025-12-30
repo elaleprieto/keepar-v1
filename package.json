@@ -1,0 +1,52 @@
+{
+  "name": "keepar-v1",
+  "version": "1.0.0",
+  "description": "Serverless function to monitor ML prices and send email notifications",
+  "main": "dist/handler.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "pnpm build && IS_OFFLINE=true serverless offline start",
+    "deploy": "pnpm build && serverless deploy",
+    "deploy:dev": "pnpm build && serverless deploy --stage dev",
+    "invoke:local": "pnpm build && IS_OFFLINE=true serverless invoke local --function checkPrice",
+    "watch": "tsc --watch",
+    "type-check": "tsc --noEmit",
+    "get-ml-token": "tsx scripts/get-ml-token.ts",
+    "exchange-code": "tsx scripts/exchange-code-for-token.ts",
+    "debug-ml-price": "tsx scripts/debug-ml-price.ts",
+    "debug-ml-price-url": "tsx scripts/debug-ml-price-url.ts",
+    "dynamodb:install": "serverless dynamodb install",
+    "dynamodb:start": "serverless dynamodb start",
+    "dynamodb:stop": "serverless dynamodb stop",
+    "dynamodb:migrate": "serverless dynamodb migrate",
+    "dynamodb:verify": "tsx scripts/verify-dynamodb-local.ts",
+    "dynamodb:verify:aws": "tsx scripts/verify-dynamodb-aws.ts",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "serverless",
+    "lambda",
+    "dynamodb",
+    "mercadolibre",
+    "typescript"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.490.0",
+    "@aws-sdk/client-ses": "^3.490.0",
+    "@aws-sdk/lib-dynamodb": "^3.490.0",
+    "axios": "^1.6.2"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.130",
+    "@types/node": "^20.10.6",
+    "dotenv": "^17.2.3",
+    "serverless": "^3.38.0",
+    "serverless-dotenv-plugin": "^6.0.0",
+    "serverless-dynamodb-local": "^0.2.40",
+    "serverless-offline": "^13.3.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.3"
+  }
+}
